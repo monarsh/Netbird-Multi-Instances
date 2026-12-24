@@ -7,7 +7,9 @@ Update this file after every change.
 - Current version: see `multi/VERSION`. Upstream base: NetBird v0.85.2 (`multi/UPSTREAM_VERSION`).
 - History: one commit imports upstream v0.85.2, the commits after it hold our changes.
   `git diff c6c1b71ef` shows every change to upstream.
-- No production version exists yet.
+- No production version exists yet. The owner decides when to release `v1.0.0`.
+- `v1.0.0-beta.1` passed the workflow on Ubuntu 24.04 and Windows: build, unit tests, two
+  networks on one Linux host, and the life cycle of the packages on both systems.
 
 ## Rules of the owner
 
@@ -40,6 +42,9 @@ Update this file after every change.
 - `client/ui/tray_instances.go` is the tray submenu. `client/ui/services/autostart_instance*.go`
   is the login entry of named instances.
 
+- `netbird instance add --management-url` writes the URL to the profile with the hidden command
+  `netbird instance configure`. The upstream daemon ignores the URL of `service install`.
+
 ## Build and test
 
 | Task | Command |
@@ -63,5 +68,6 @@ gcc-mingw-w64-x86-64 nsis p7zip-full zip unzip`.
 ## Open points
 
 - The Windows files have no code signature.
+- `TestICEBind_*` and `TestModuleStatus` fail in containers without IPv6 or kernel modules, in upstream too.
 - Windows tests cover services, pipes, data and UI start. No test connects two networks on Windows.
 - No arm64 build of the Linux UI, and no arm64 build for Windows.

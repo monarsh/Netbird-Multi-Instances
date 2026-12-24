@@ -25,8 +25,12 @@ Update this file after every change.
 
 1. Change `multi/VERSION`, for example to `1.0.0-beta.2`.
 2. Add a section `## v1.0.0-beta.2` to `releases.md`. The workflow copies it to the release.
-3. Commit and push to `main`.
-4. Push the tag `v1.0.0-beta.2`. The workflow `.github/workflows/multi.yml` builds, tests and publishes.
+3. Commit and push to `main`. The workflow `.github/workflows/multi.yml` builds and tests.
+4. The workflow then creates the tag `v1.0.0-beta.2` and publishes the pre-release. It publishes
+   a version without a suffix as a production release, so write one only when the owner asks.
+
+A Claude Code session cannot push tags (HTTP 403). That is why the workflow creates them.
+A push that changes only `*.md` files at the top level does not start the workflow.
 
 ## Design
 

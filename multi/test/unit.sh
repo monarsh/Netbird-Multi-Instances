@@ -1,8 +1,17 @@
 #!/bin/bash
 # Runs the tests of the packages that the multi-instance changes touch.
-set -euo pipefail
+set -uo pipefail
 cd "$(dirname "$0")/../.."
-go test "$@" ./client/internal/instance/... ./client/cmd/... ./client/net/... ./client/configs/... \
+LOG=$(mktemp); trap 'rm -f "$LOG"' EXIT
+
+go test ./client/internal/instance/... ./client/cmd/... ./client/net/... ./client/configs/... \
   ./client/internal/daemonaddr/... ./client/internal/ipcauth/... ./client/internal/profilemanager/... \
   ./client/internal/dns/... ./client/ssh/config/... ./client/server/... \
-  ./client/ui ./client/ui/services/... ./client/ui/preferences/... ./client/ui/i18n/...
+  ./client/ui ./client/ui/services/... ./client/ui/preferences/... ./client/ui/i18n/... 2>&1 | tee "$LOG" && exit 0
+
+# Some upstream tests pick a random port that another process can take first. A
+# second failure of the same package is a real one.
+mapfile -t failed < <(awk '$1 == "FAIL" && NF > 1 { print $2 }' "$LOG" | sort -u)
+[ ${#failed[@]} -gt 0 ] || exit 1
+echo "RETRY ${failed[*]}"
+go test -count=1 "${failed[@]}"

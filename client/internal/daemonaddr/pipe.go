@@ -8,6 +8,8 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 const (
@@ -31,6 +33,14 @@ const (
 	// privilege, so unprivileged clients still reach the daemon.
 	protectedPrefix = `ProtectedPrefix\Administrators\`
 )
+
+// DefaultAddr returns the control address of the daemon of this instance.
+func DefaultAddr() string {
+	if runtime.GOOS == "windows" {
+		return instance.Suffixed(WindowsPipeAddr)
+	}
+	return "unix://" + instance.Suffixed("/var/run/netbird") + ".sock"
+}
 
 // DialTarget returns the gRPC dial target and transport options for a daemon
 // address. The npipe scheme needs a context dialer because gRPC has no

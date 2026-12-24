@@ -68,6 +68,9 @@
     "tray.menu.networks": {
         "message": "リソース"
     },
+    "tray.menu.instances": {
+        "message": "インスタンス"
+    },
     "tray.menu.profiles": {
         "message": "プロファイル"
     },

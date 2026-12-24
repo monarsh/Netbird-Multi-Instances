@@ -14,6 +14,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/mdm"
 	"github.com/netbirdio/netbird/client/ui/authsession"
 	"github.com/netbirdio/netbird/client/ui/i18n"
@@ -192,13 +193,13 @@ func NewTray(app *application.App, window *application.WebviewWindow, svc TraySe
 	// matches the panel's light/dark scheme (Linux only).
 	t.startTrayTheme()
 	t.applyIcon()
-	t.tray.SetTooltip(t.loc.T("tray.tooltip"))
+	t.tray.SetTooltip(instance.Label(t.loc.T("tray.tooltip")))
 	// On Linux the SNI hover tooltip rides on the systray label, not
 	// SetTooltip (a no-op there); without a label Wails shows the literal
 	// "Wails". macOS/Windows are skipped (label paints visible text on
 	// macOS; Windows uses SetTooltip above).
 	if runtime.GOOS == "linux" {
-		t.tray.SetLabel(t.loc.T("tray.tooltip"))
+		t.tray.SetLabel(instance.Label(t.loc.T("tray.tooltip")))
 	}
 	t.menu = t.buildMenu()
 	t.tray.SetMenu(t.menu)
@@ -313,11 +314,11 @@ func (t *Tray) showMainAndEmit(event string) {
 // calling them from the Localizer's background goroutine is safe; profileLoadMu
 // prevents loadProfiles from racing the rebuild.
 func (t *Tray) applyLanguage() {
-	t.tray.SetTooltip(t.loc.T("tray.tooltip"))
+	t.tray.SetTooltip(instance.Label(t.loc.T("tray.tooltip")))
 	// Mirror the Linux label fix from NewTray (the SNI tooltip rides on the
 	// label).
 	if runtime.GOOS == "linux" {
-		t.tray.SetLabel(t.loc.T("tray.tooltip"))
+		t.tray.SetLabel(instance.Label(t.loc.T("tray.tooltip")))
 	}
 	t.relayoutMenu()
 }
@@ -470,6 +471,8 @@ func (t *Tray) buildMenu() *application.Menu {
 	t.exitNodeItem.SetEnabled(false)
 
 	menu.AddSeparator()
+
+	t.addInstancesMenu(menu)
 
 	// The label's trailing ellipsis follows the macOS HIG convention for items
 	// that open a window.

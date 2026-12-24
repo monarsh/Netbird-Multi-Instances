@@ -558,6 +558,11 @@ func (r *family) isExternalChain(chain *nftables.Chain) bool {
 		return false
 	}
 
+	// The tables of the other instances only filter their own interface.
+	if isInstanceTable(chain.Table.Name) {
+		return false
+	}
+
 	// Skip firewalld-owned chains. Firewalld creates its chains with the
 	// NFT_CHAIN_OWNER flag, so inserting rules into them returns EPERM.
 	// We delegate acceptance to firewalld by trusting the interface instead.
@@ -579,6 +584,11 @@ func (r *family) isExternalChain(chain *nftables.Chain) bool {
 	}
 
 	return *chain.Hooknum == *nftables.ChainHookForward || *chain.Hooknum == *nftables.ChainHookInput
+}
+
+// isInstanceTable reports whether name is the default table name of any instance.
+func isInstanceTable(name string) bool {
+	return name == tableNameNetbird || strings.HasPrefix(name, tableNameNetbird+"-")
 }
 
 func isIptablesTable(name string) bool {

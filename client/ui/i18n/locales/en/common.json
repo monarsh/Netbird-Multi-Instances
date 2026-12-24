@@ -91,6 +91,10 @@
         "message": "Resources",
         "description": "Tray submenu title listing network resources the user can reach. Labelled 'Resources' in the UI even though the key says networks."
     },
+    "tray.menu.instances": {
+        "message": "Instances",
+        "description": "Tray submenu title listing the other NetBird instances of this host."
+    },
     "tray.menu.profiles": {
         "message": "Profiles",
         "description": "Tray submenu title listing connection profiles."

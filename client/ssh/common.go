@@ -12,16 +12,18 @@ import (
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/ssh"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/proto"
 	"github.com/netbirdio/netbird/util"
 )
 
 const (
-	NetBirdSSHConfigFile = "99-netbird.conf"
-
 	UnixSSHConfigDir    = "/etc/ssh/ssh_config.d"
 	WindowsSSHConfigDir = "ssh/ssh_config.d"
 )
+
+// NetBirdSSHConfigFile is the SSH client configuration this instance generates.
+var NetBirdSSHConfigFile = instance.Suffixed("99-netbird") + ".conf"
 
 var (
 	// ErrPeerNotFound indicates the peer was not found in the network

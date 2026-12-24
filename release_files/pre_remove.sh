@@ -21,6 +21,8 @@ remove() {
     fi
 
   fi
+  /usr/bin/netbird instance apply-all stop || true
+  /usr/bin/netbird instance apply-all uninstall || true
   printf "\033[32m Uninstalling the service\033[0m\n"
   /usr/bin/netbird service uninstall || true
 

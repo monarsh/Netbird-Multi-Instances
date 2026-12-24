@@ -15,6 +15,7 @@ import (
 	"github.com/kardianos/service"
 	"github.com/spf13/cobra"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/util"
 )
 
@@ -115,6 +116,9 @@ func configurePlatformSpecificSettings(svcConfig *service.Config) error {
 
 // Create fully configured service config for install/reconfigure
 func createServiceConfigForInstall(cmd *cobra.Command) (*service.Config, error) {
+	if err := instance.CheckRegistered(); err != nil {
+		return nil, err
+	}
 	if err := validateJSONSocketFlags(cmd); err != nil {
 		return nil, err
 	}
@@ -133,7 +137,7 @@ func createServiceConfigForInstall(cmd *cobra.Command) (*service.Config, error) 
 		return nil, fmt.Errorf("create service config: %w", err)
 	}
 
-	svcConfig.Arguments = buildServiceArguments()
+	svcConfig.Arguments = append(instance.Args(), buildServiceArguments()...)
 	if err = configurePlatformSpecificSettings(svcConfig); err != nil {
 		return nil, fmt.Errorf("configure platform-specific settings: %w", err)
 	}
@@ -340,6 +344,12 @@ func configureSystemdNetworkd() error {
 
 // cleanupSystemdNetworkd removes the NetBird systemd-networkd configuration file.
 func cleanupSystemdNetworkd() error {
+	// The daemons of the remaining instances need the configuration too.
+	if services, err := filepath.Glob("/etc/systemd/system/netbird*.service"); err == nil && len(services) > 0 {
+		log.Debugf("keeping the networkd configuration for %v", services)
+		return nil
+	}
+
 	if _, err := os.Stat(networkdConfFile); os.IsNotExist(err) {
 		return nil
 	}

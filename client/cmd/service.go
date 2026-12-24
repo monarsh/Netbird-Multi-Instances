@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/netbirdio/netbird/client/internal"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/ipcauth"
 	"github.com/netbirdio/netbird/client/server"
 )
@@ -25,7 +26,7 @@ var serviceCmd = &cobra.Command{
 	Short: "Manage the NetBird daemon service",
 }
 
-const defaultJSONSocket = "unix:///var/run/netbird-http.sock"
+var defaultJSONSocket = "unix://" + instance.Suffixed("/var/run/netbird-http") + ".sock"
 
 // forbiddenServiceEnvVars are the environment variables the service is never
 // registered with, keyed in upper case since these are Windows names. Each one
@@ -84,10 +85,7 @@ type program struct {
 }
 
 func init() {
-	defaultServiceName := "netbird"
-	if runtime.GOOS == "windows" {
-		defaultServiceName = "Netbird"
-	}
+	defaultServiceName := instance.ServiceName(instance.Name())
 
 	serviceCmd.AddCommand(runCmd, startCmd, stopCmd, restartCmd, svcStatusCmd, installCmd, uninstallCmd, reconfigureCmd, resetParamsCmd)
 	addDaemonFlags(runCmd)
@@ -144,8 +142,8 @@ func newProgram(ctx context.Context, cancel context.CancelFunc) *program {
 func newSVCConfig() (*service.Config, error) {
 	config := &service.Config{
 		Name:        serviceName,
-		DisplayName: "Netbird",
-		Description: "NetBird mesh network client",
+		DisplayName: instance.Label("Netbird"),
+		Description: instance.Label("NetBird mesh network client"),
 		Option:      make(service.KeyValue),
 		EnvVars:     make(map[string]string),
 	}

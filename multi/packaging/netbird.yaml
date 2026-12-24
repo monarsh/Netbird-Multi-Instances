@@ -1,0 +1,17 @@
+name: netbird
+arch: ${DEB_ARCH}
+version: ${DEB_VERSION}
+version_schema: none
+section: net
+maintainer: Netbird Multi Instances <noreply@github.com>
+description: NetBird client that can run several instances on one host.
+homepage: https://github.com/monarsh/Netbird-Multi-Instances
+license: BSD-3-Clause
+contents:
+  - src: dist/linux_${DEB_ARCH}/netbird
+    dst: /usr/bin/netbird
+    expand: true
+    file_info: {mode: 0755}
+scripts:
+  postinstall: release_files/post_install.sh
+  preremove: release_files/pre_remove.sh

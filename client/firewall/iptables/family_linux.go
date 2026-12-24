@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/netip"
+	"strconv"
 
 	"github.com/coreos/go-iptables/iptables"
 	"github.com/hashicorp/go-multierror"
@@ -14,6 +15,7 @@ import (
 	nberrors "github.com/netbirdio/netbird/client/errors"
 	firewall "github.com/netbirdio/netbird/client/firewall/manager"
 	nbid "github.com/netbirdio/netbird/client/internal/acl/id"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/routemanager/ipfwdstate"
 	"github.com/netbirdio/netbird/client/internal/routemanager/refcounter"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
@@ -26,10 +28,6 @@ const (
 	tableMangle = "mangle"
 	tableRaw    = "raw"
 
-	// chainACLInput is the peer ACL chain that holds installed
-	// peer-filtering rules.
-	chainACLInput = "NETBIRD-ACL-INPUT"
-
 	// mangleForwardKey is the entries map key for mangle FORWARD guard
 	// rules that prevent external DNAT from bypassing ACL rules.
 	mangleForwardKey chainKey = "MANGLE-FORWARD"
@@ -39,13 +37,6 @@ const (
 	chainPostrouting = "POSTROUTING"
 	chainPrerouting  = "PREROUTING"
 	chainForward     = "FORWARD"
-	chainRTNAT       = "NETBIRD-RT-NAT"
-	chainRTFwdIn     = "NETBIRD-RT-FWD-IN"
-	chainRTFwdOut    = "NETBIRD-RT-FWD-OUT"
-	chainRTPre       = "NETBIRD-RT-PRE"
-	chainRTRdr       = "NETBIRD-RT-RDR"
-	chainNATOutput   = "NETBIRD-NAT-OUTPUT"
-	chainRTMSSClamp  = "NETBIRD-RT-MSSCLAMP"
 
 	jumpManglePre  = "jump-mangle-pre"
 	jumpNATPre     = "jump-nat-pre"
@@ -61,6 +52,31 @@ const (
 	// ipv6TCPHeaderSize is the minimum IPv6 (40) + TCP (20) header size for MSS calculation.
 	ipv6TCPHeaderSize = 60
 )
+
+// The chains the client owns. Iptables limits a chain name to 28 characters, so
+// a named instance adds its slot and not its name.
+var (
+	chainPrefix = ownedChainPrefix()
+
+	// chainACLInput is the peer ACL chain that holds installed
+	// peer-filtering rules.
+	chainACLInput = chainPrefix + "-ACL-INPUT"
+
+	chainRTNAT      = chainPrefix + "-RT-NAT"
+	chainRTFwdIn    = chainPrefix + "-RT-FWD-IN"
+	chainRTFwdOut   = chainPrefix + "-RT-FWD-OUT"
+	chainRTPre      = chainPrefix + "-RT-PRE"
+	chainRTRdr      = chainPrefix + "-RT-RDR"
+	chainNATOutput  = chainPrefix + "-NAT-OUTPUT"
+	chainRTMSSClamp = chainPrefix + "-RT-MSSCLAMP"
+)
+
+func ownedChainPrefix() string {
+	if instance.IsDefault() {
+		return "NETBIRD"
+	}
+	return "NETBIRD" + strconv.Itoa(instance.Slot())
+}
 
 type ruleInfo struct {
 	chain string

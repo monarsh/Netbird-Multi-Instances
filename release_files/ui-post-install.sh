@@ -3,10 +3,12 @@
 set -e
 set -u
 
-# Check if netbird-ui is running
-pid="$(pgrep -x -f /usr/bin/netbird-ui || true)"
-if [ -n "${pid}" ]
-then
+/usr/bin/netbird instance apply-all desktop-entries || true
+
+# Restart every netbird-ui process that is running, one per instance.
+for pid in $(pgrep -f '^/usr/bin/netbird-ui( --instance [a-z0-9-]+)?$' || true)
+do
+  command="$(tr '\0' ' ' < /proc/"${pid}"/cmdline)"
   uid="$(cat /proc/"${pid}"/loginuid)"
   # loginuid can be 4294967295 (-1) if not set, fall back to process uid
   if [ "${uid}" = "4294967295" ] || [ "${uid}" = "-1" ]; then
@@ -14,6 +16,6 @@ then
   fi
   username="$(id -nu "${uid}")"
   # Only re-run if it was already running
-  pkill -x -f /usr/bin/netbird-ui >/dev/null 2>&1
-  su - "${username}" -c 'nohup /usr/bin/netbird-ui > /dev/null 2>&1 &'
-fi
+  kill "${pid}" 2>/dev/null || true
+  su - "${username}" -c "nohup ${command} > /dev/null 2>&1 &"
+done

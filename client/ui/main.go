@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/mdm"
 	"github.com/netbirdio/netbird/client/ui/authsession"
 	"github.com/netbirdio/netbird/client/ui/i18n"
@@ -255,7 +256,12 @@ func parseFlagsAndInitLog() (string, bool) {
 	logFiles := &stringList{}
 	flag.Var(logFiles, "log-file", "Log destination. Repeat to log to multiple targets at once, e.g. `--log-file console --log-file Y:/netbird-ui.log`. Each value is one of: console, syslog, or a file path. File destinations are rotated by lumberjack (same as the daemon). Defaults to console. Passing any value disables the daemon-debug-driven gui-client.log.")
 	logLevel := flag.String("log-level", "info", "Log level: trace|debug|info|warn|error.")
+	// Only for the help text: the instance package reads the flag by itself.
+	flag.String(instance.Flag, instance.DefaultName, "NetBird instance to show. The "+instance.Env+" environment variable sets the default.")
 	flag.Parse()
+	if err := instance.Err(); err != nil {
+		log.Fatal(err)
+	}
 
 	userSetLogFile := len(logFiles.values) > 0
 	targets := logFiles.values
@@ -288,7 +294,7 @@ func newApplication(onSecondInstance func()) *application.App {
 		// installer pre-populates with the toast activator CLSID; otherwise
 		// toasts show under a different identity and the MSI's CustomActivator
 		// value is orphaned.
-		Name:        "NetBird",
+		Name:        instance.Label("NetBird"),
 		Description: "NetBird desktop client",
 		Icon:        appIcon,
 		Assets: application.AssetOptions{
@@ -299,7 +305,7 @@ func newApplication(onSecondInstance func()) *application.App {
 			ActivationPolicy: application.ActivationPolicyAccessory,
 		},
 		Linux: application.LinuxOptions{
-			ProgramName:                   "netbird",
+			ProgramName:                   instance.Suffixed("netbird"),
 			DisableQuitOnLastWindowClosed: true,
 		},
 		Windows: application.WindowsOptions{
@@ -307,7 +313,7 @@ func newApplication(onSecondInstance func()) *application.App {
 			DisableQuitOnLastWindowClosed: true,
 		},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "io.netbird.ui",
+			UniqueID: instance.Suffixed("io.netbird.ui"),
 			OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
 				onSecondInstance()
 			},
@@ -370,7 +376,7 @@ func newMainWindow(app *application.App, prefStore *preferences.Store, wm *servi
 	appearance := services.CurrentAppearance()
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:   "main",
-		Title:  "NetBird",
+		Title:  instance.Label("NetBird"),
 		Width:  initialWidth,
 		Height: services.WindowHeight,
 		// Center on first show; minimal WMs (fluxbox, the XEmbed tray path)

@@ -1,0 +1,110 @@
+# Builds, tests and publishes the multi-instance packages. A pushed tag vX.Y.Z-pre
+# publishes a pre-release, a tag vX.Y.Z publishes a production release.
+name: multi
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # GitHub-hosted runners are free for this public repository. Use self-hosted
+    # runners when the repository becomes private.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches multi/VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat multi/VERSION)"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11
+      - name: Install build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y -q libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev gcc-mingw-w64-x86-64 nsis p7zip-full
+      - name: Build the packages
+        run: multi/build.sh
+      - name: Test the instance code
+        run: multi/test/unit.sh
+      - name: Build the NetBird server for the test
+        run: go build -o /tmp/nbserver ./combined
+      - name: Test two instances on two networks
+        run: sudo multi/test/e2e.sh dist/linux_amd64/netbird /tmp/nbserver
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: packages
+          path: dist/multi/
+          if-no-files-found: error
+
+  linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: packages
+          path: packages
+      - name: Install, use, upgrade and remove the packages
+        run: sudo multi/test/packages.sh packages
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: packages
+          path: packages
+      - name: Install, use, upgrade and remove the program
+        shell: pwsh
+        run: multi/test/installer.ps1 -Packages packages
+
+  release:
+    needs: [build, linux, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: packages
+          path: packages
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## $GITHUB_REF_NAME" 'index($0, "## ") == 1 { on = ($0 == v || index($0, v " ") == 1); next } on' releases.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "releases.md has no notes for $GITHUB_REF_NAME"; exit 1; }
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME (NetBird $(cat multi/UPSTREAM_VERSION))" --notes-file notes.md "${flags[@]}"

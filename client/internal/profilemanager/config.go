@@ -23,6 +23,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/netbirdio/netbird/client/iface"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/ipcauth"
 	"github.com/netbirdio/netbird/client/internal/routemanager/dynamic"
 	"github.com/netbirdio/netbird/client/mdm"
@@ -293,7 +294,7 @@ func getConfigDir() (string, error) {
 		return "", err
 	}
 
-	configDir := filepath.Join(base, "netbird")
+	configDir := filepath.Join(base, instance.Suffixed("netbird"))
 	// Under sudo this is the invoking user's directory and strictly read-only:
 	// anything root creates in it would be root-owned and break the user's own
 	// runs. Reads of a missing directory fall through to defaults.
@@ -363,7 +364,7 @@ func newConfigSkeleton() *Config {
 		// Remote jobs are an explicit opt-in and default off, including for
 		// legacy configs (a nil value materializes to false at connect time).
 		RemoteJobsAllowed: util.False(),
-		WgPort:            iface.DefaultWgPort,
+		WgPort:            iface.DefaultWgPort + instance.Slot(),
 	}
 }
 
@@ -612,7 +613,7 @@ func (config *Config) apply(input ConfigInput) (updated bool, err error) {
 		config.WgIface = *input.InterfaceName
 		updated = true
 	} else if config.WgIface == "" {
-		config.WgIface = iface.WgInterfaceDefault
+		config.WgIface = instance.InterfaceName(iface.WgInterfaceDefault)
 		log.Infof("using default Wireguard interface %s", config.WgIface)
 		updated = true
 	}

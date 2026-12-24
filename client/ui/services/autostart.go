@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 // Autostart facade over Wails' AutostartManager. The OS autostart entry registration
@@ -21,12 +23,23 @@ func NewAutostart(mgr *application.AutostartManager) *Autostart {
 }
 
 func (a *Autostart) Supported(_ context.Context) bool {
+	if !instance.IsDefault() {
+		_, err := currentAutostartEntry().enabled()
+		return !errors.Is(err, errAutostartUnsupported)
+	}
 	_, err := a.mgr.Status()
 	return !errors.Is(err, application.ErrAutostartNotSupported)
 }
 
 // IsEnabled returns false without error on unsupported platforms.
 func (a *Autostart) IsEnabled(_ context.Context) (bool, error) {
+	if !instance.IsDefault() {
+		enabled, err := currentAutostartEntry().enabled()
+		if errors.Is(err, errAutostartUnsupported) {
+			return false, nil
+		}
+		return enabled, err
+	}
 	enabled, err := a.mgr.IsEnabled()
 	if err != nil {
 		if errors.Is(err, application.ErrAutostartNotSupported) {
@@ -39,6 +52,9 @@ func (a *Autostart) IsEnabled(_ context.Context) (bool, error) {
 
 // SetEnabled takes effect on the next login, not immediately.
 func (a *Autostart) SetEnabled(_ context.Context, enabled bool) error {
+	if !instance.IsDefault() {
+		return currentAutostartEntry().set(enabled)
+	}
 	if enabled {
 		if err := a.mgr.Enable(); err != nil {
 			return fmt.Errorf("enable autostart: %w", err)

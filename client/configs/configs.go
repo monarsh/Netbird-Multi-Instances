@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 // UILogFile is the file name the desktop UI writes its log to. It is defined
@@ -23,13 +25,13 @@ var (
 func init() {
 	switch runtime.GOOS {
 	case "windows":
-		StateDir = filepath.Join(os.Getenv("PROGRAMDATA"), "Netbird")
+		StateDir = filepath.Join(os.Getenv("PROGRAMDATA"), instance.Suffixed("Netbird"))
 	case "darwin", "linux":
-		StateDir = "/var/lib/netbird"
-		RuntimeDir = "/var/run/netbird"
+		StateDir = instance.Suffixed("/var/lib/netbird")
+		RuntimeDir = instance.Suffixed("/var/run/netbird")
 	case "freebsd", "openbsd", "netbsd", "dragonfly":
-		StateDir = "/var/db/netbird"
-		RuntimeDir = "/var/run/netbird"
+		StateDir = instance.Suffixed("/var/db/netbird")
+		RuntimeDir = instance.Suffixed("/var/run/netbird")
 	}
 	if v := os.Getenv("NB_STATE_DIR"); v != "" {
 		StateDir = v

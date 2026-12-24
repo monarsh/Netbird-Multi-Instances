@@ -19,6 +19,7 @@ import (
 	nberrors "github.com/netbirdio/netbird/client/errors"
 	firewall "github.com/netbirdio/netbird/client/firewall/manager"
 	"github.com/netbirdio/netbird/client/iface/wgaddr"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
 )
 
@@ -36,7 +37,7 @@ func getTableName() string {
 	if name := os.Getenv(envTableName); name != "" {
 		return name
 	}
-	return tableNameNetbird
+	return instance.Suffixed(tableNameNetbird)
 }
 
 // probeTablePrefix starts the name of the throwaway table probeIPv6Filtering creates.

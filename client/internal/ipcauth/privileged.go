@@ -10,6 +10,8 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 // Fields of the ErrorInfo detail the daemon attaches to a PermissionDenied it
@@ -155,6 +157,7 @@ func PrivilegedActorKey() string {
 // returned unchanged and the user is expected to run it from an elevated
 // terminal.
 func ElevatedCommand(command string) string {
+	command = instance.Command(command)
 	if runtime.GOOS == "windows" {
 		return command
 	}

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	gstatus "google.golang.org/grpc/status"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/ipcauth"
 )
 
@@ -26,7 +27,7 @@ func daemonConnectError(err error) error {
 	// nolint
 	return fmt.Errorf("failed to connect to daemon error: %w\n"+
 		"If the daemon is not running please run: "+
-		"\nnetbird service install \nnetbird service start\n", err)
+		"\n%s\n%s\n", err, instance.Command("netbird service install"), instance.Command("netbird service start"))
 }
 
 // daemonCallError adds the context a failed daemon call happened in.

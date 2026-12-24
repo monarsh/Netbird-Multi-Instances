@@ -68,6 +68,9 @@
     "tray.menu.networks": {
         "message": "Erőforrások"
     },
+    "tray.menu.instances": {
+        "message": "Példányok"
+    },
     "tray.menu.profiles": {
         "message": "Profilok"
     },

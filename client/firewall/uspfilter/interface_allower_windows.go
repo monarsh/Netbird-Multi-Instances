@@ -9,16 +9,18 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	nberrors "github.com/netbirdio/netbird/client/errors"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/wincmd"
 )
 
 type action string
 
 const (
-	addRule          action = "add"
-	deleteRule       action = "delete"
-	firewallRuleName        = "Netbird"
+	addRule    action = "add"
+	deleteRule action = "delete"
 )
+
+var firewallRuleName = instance.Suffixed("Netbird")
 
 // WindowsInterfaceAllower opens the NetBird interface in the Windows firewall
 // via netsh advfirewall rules. It implements InterfaceAllower for the userspace

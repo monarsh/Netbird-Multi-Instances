@@ -14,6 +14,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	nbssh "github.com/netbirdio/netbird/client/ssh"
 	"github.com/netbirdio/netbird/shared/management/domain"
 )
@@ -174,7 +175,7 @@ func (m *Manager) buildConfigHeader() string {
 		"# Generated automatically - do not edit manually\n" +
 		"#\n" +
 		"# To disable SSH config management, use:\n" +
-		"#   netbird service reconfigure --service-env NB_DISABLE_SSH_CONFIG=true\n" +
+		"#   " + instance.Command("netbird service reconfigure --service-env NB_DISABLE_SSH_CONFIG=true") + "\n" +
 		"#\n\n"
 }
 
@@ -205,13 +206,14 @@ func renderPeerConfig(hostList, execPath string) string {
 			"# and native ssh bypasses the NetBird proxy for these peers.\n"
 	}
 
-	config += fmt.Sprintf("Match host \"%s\" exec \"%s ssh detect %%h %%p\"\n", hostList, execPath)
+	sshArgs := strings.TrimPrefix(instance.Command("netbird ssh"), "netbird ")
+	config += fmt.Sprintf("Match host \"%s\" exec \"%s %s detect %%h %%p\"\n", hostList, execPath, sshArgs)
 	config += "    PasswordAuthentication no\n"
 	config += "    KbdInteractiveAuthentication no\n"
 	config += "    ChallengeResponseAuthentication no\n"
 	config += "    PubkeyAuthentication no\n"
 	config += "    BatchMode no\n"
-	config += fmt.Sprintf("    ProxyCommand %s ssh proxy %%h %%p\n", proxyExec)
+	config += fmt.Sprintf("    ProxyCommand %s %s proxy %%h %%p\n", proxyExec, sshArgs)
 	config += "    StrictHostKeyChecking no\n"
 
 	if runtime.GOOS == "windows" {

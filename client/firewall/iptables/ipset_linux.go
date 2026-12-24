@@ -5,6 +5,7 @@ package iptables
 import (
 	"fmt"
 	"net/netip"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-multierror"
@@ -13,6 +14,7 @@ import (
 
 	nberrors "github.com/netbirdio/netbird/client/errors"
 	firewall "github.com/netbirdio/netbird/client/firewall/manager"
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 // probeIPSetSupport checks whether the kernel can create the ipset type
@@ -87,6 +89,10 @@ func (r *family) UpdateSet(set firewall.Set, prefixes []netip.Prefix) error {
 }
 
 func (r *family) ipsetName(name string) string {
+	// Sets are host-wide, and two instances can have one with the same content.
+	if !instance.IsDefault() {
+		name += "-" + strconv.Itoa(instance.Slot())
+	}
 	if r.v6 {
 		return name + "-v6"
 	}

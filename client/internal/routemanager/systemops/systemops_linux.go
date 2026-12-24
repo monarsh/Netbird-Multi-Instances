@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"syscall"
 
 	"github.com/hashicorp/go-multierror"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	nberrors "github.com/netbirdio/netbird/client/errors"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/routemanager/sysctl"
 	"github.com/netbirdio/netbird/client/internal/routemanager/vars"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
@@ -42,12 +44,18 @@ type IPRule struct {
 	Invert       bool
 }
 
-const (
-	// NetbirdVPNTableID is the ID of the custom routing table used by Netbird.
-	NetbirdVPNTableID = 0x1BD0
-	// NetbirdVPNTableName is the name of the custom routing table used by Netbird.
-	NetbirdVPNTableName = "netbird"
+// firstVPNTableID is the custom routing table of the default instance. Named
+// instances use the IDs that follow it.
+const firstVPNTableID = 0x1BD0
 
+var (
+	// NetbirdVPNTableID is the ID of the custom routing table used by this instance.
+	NetbirdVPNTableID = firstVPNTableID + instance.Slot()
+	// NetbirdVPNTableName is the name of the custom routing table used by this instance.
+	NetbirdVPNTableName = instance.Suffixed("netbird")
+)
+
+const (
 	// rtTablesPath is the path to the file containing the routing table names.
 	rtTablesPath = "/etc/iproute2/rt_tables"
 
@@ -78,12 +86,49 @@ type ruleParams struct {
 }
 
 func getSetupRules() []ruleParams {
+	if !instance.IsDefault() {
+		return getNamedInstanceRules()
+	}
 	return []ruleParams{
 		{105, 0, syscall.RT_TABLE_MAIN, netlink.FAMILY_V4, false, 0, "rule with suppress prefixlen v4"},
 		{105, 0, syscall.RT_TABLE_MAIN, netlink.FAMILY_V6, false, 0, "rule with suppress prefixlen v6"},
 		{110, nbnet.ControlPlaneMark, NetbirdVPNTableID, netlink.FAMILY_V4, true, -1, "rule v4 netbird"},
 		{110, nbnet.ControlPlaneMark, NetbirdVPNTableID, netlink.FAMILY_V6, true, -1, "rule v6 netbird"},
 	}
+}
+
+// getNamedInstanceRules returns the rules of a named instance. They must work
+// with and without the rules of the other instances, which come and go:
+//   - The main table rule carries a mark of this instance. The kernel would
+//     otherwise treat it as the rule another instance added, and the first
+//     instance to stop would remove it for all.
+//   - The table is consulted twice. The first lookup skips default routes and
+//     precedes the default instance, so an exit node there does not take the
+//     traffic to networks this instance routes.
+func getNamedInstanceRules() []ruleParams {
+	var rules []ruleParams
+	for _, family := range []int{netlink.FAMILY_V4, netlink.FAMILY_V6} {
+		rules = append(rules,
+			ruleParams{106, nbnet.InstanceMark, syscall.RT_TABLE_MAIN, family, true, 0, "instance rule with suppress prefixlen"},
+			ruleParams{107, nbnet.ControlPlaneMark, NetbirdVPNTableID, family, true, 0, "instance rule for specific routes"},
+			ruleParams{111, nbnet.ControlPlaneMark, NetbirdVPNTableID, family, true, -1, "instance rule"},
+		)
+	}
+	return rules
+}
+
+// OtherInstancesActive reports whether another instance has routing rules
+// installed. Host-wide sysctls must stay as they are until the last one stops.
+func OtherInstancesActive() bool {
+	rules, err := netlink.RuleList(netlink.FAMILY_V4)
+	if err != nil {
+		log.Warnf("list routing rules of other instances: %v", err)
+		return false
+	}
+	return slices.ContainsFunc(rules, func(rule netlink.Rule) bool {
+		return rule.Table != NetbirdVPNTableID &&
+			rule.Table >= firstVPNTableID && rule.Table <= firstVPNTableID+instance.MaxSlot
+	})
 }
 
 // SetupRouting establishes the routing configuration for the VPN, including essential rules
@@ -155,7 +200,9 @@ func (r *SysOps) CleanupRouting(stateManager *statemanager.Manager, advancedRout
 		}
 	}
 
-	if err := sysctl.Cleanup(originalSysctl); err != nil {
+	if OtherInstancesActive() {
+		log.Infof("another instance is active, keeping the sysctl settings")
+	} else if err := sysctl.Cleanup(originalSysctl); err != nil {
 		result = multierror.Append(result, fmt.Errorf("cleanup sysctl: %w", err))
 	}
 	originalSysctl = nil
@@ -498,7 +545,7 @@ func routeTableToString(tableID int) string {
 	case syscall.RT_TABLE_LOCAL:
 		return "local"
 	case NetbirdVPNTableID:
-		return "netbird"
+		return NetbirdVPNTableName
 	default:
 		return fmt.Sprintf("%d", tableID)
 	}
@@ -614,7 +661,7 @@ func ruleTableToString(table int) string {
 	case syscall.RT_TABLE_DEFAULT:
 		return "default"
 	case NetbirdVPNTableID:
-		return "netbird"
+		return NetbirdVPNTableName
 	default:
 		return fmt.Sprintf("%d", table)
 	}

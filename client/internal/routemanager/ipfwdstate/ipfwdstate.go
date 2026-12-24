@@ -146,6 +146,12 @@ func (f *IPForwardingState) releaseV6() error {
 		return nil
 	}
 
+	if systemops.OtherInstancesActive() {
+		// The saved values stay for the next release.
+		log.Info("another instance is active, keeping IPv6 forwarding")
+		return nil
+	}
+
 	// Keep the saved values on failure so a later release or enable/release
 	// cycle can still restore them; re-restoring an already-restored key is a
 	// no-op since the sysctl already holds the desired value.

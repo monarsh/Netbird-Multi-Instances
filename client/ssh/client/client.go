@@ -268,9 +268,9 @@ func getDefaultDaemonAddr() string {
 		return addr
 	}
 	if runtime.GOOS == "windows" {
-		return daemonaddr.ResolveDaemonAddr(DefaultDaemonAddrWindows)
+		return daemonaddr.ResolveDaemonAddr(daemonaddr.DefaultAddr())
 	}
-	return daemonaddr.ResolveUnixDaemonAddr(DefaultDaemonAddr)
+	return daemonaddr.ResolveUnixDaemonAddr(daemonaddr.DefaultAddr())
 }
 
 // DialOptions contains options for SSH connections

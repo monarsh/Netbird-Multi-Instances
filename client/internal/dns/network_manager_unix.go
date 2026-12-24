@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/go-version"
 	log "github.com/sirupsen/logrus"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
 	nbversion "github.com/netbirdio/netbird/version"
 )
@@ -138,6 +139,10 @@ func (n *networkManagerDbusConfigurator) captureOriginalNameservers() ([]netip.A
 			continue
 		}
 		ifaceName := readNetworkManagerDeviceInterface(dev)
+		// The nameserver on the interface of another instance is its resolver.
+		if instance.IsInterface(ifaceName) {
+			continue
+		}
 		for _, addr := range readNetworkManagerDeviceDNS(dev) {
 			addr = addr.Unmap()
 			if !addr.IsValid() || addr.IsUnspecified() {

@@ -68,6 +68,9 @@
     "tray.menu.networks": {
         "message": "Ресурси"
     },
+    "tray.menu.instances": {
+        "message": "Екземпляри"
+    },
     "tray.menu.profiles": {
         "message": "Профілі"
     },

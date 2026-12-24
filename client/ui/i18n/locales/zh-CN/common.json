@@ -68,6 +68,9 @@
     "tray.menu.networks": {
         "message": "资源"
     },
+    "tray.menu.instances": {
+        "message": "实例"
+    },
     "tray.menu.profiles": {
         "message": "配置文件"
     },

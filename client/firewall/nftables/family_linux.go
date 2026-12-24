@@ -14,8 +14,17 @@ import (
 	nberrors "github.com/netbirdio/netbird/client/errors"
 	"github.com/netbirdio/netbird/client/firewall/firewalld"
 	firewall "github.com/netbirdio/netbird/client/firewall/manager"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/routemanager/ipfwdstate"
 	"github.com/netbirdio/netbird/client/internal/routemanager/refcounter"
+)
+
+// The user data of the accept rules in chains the client does not own. It names
+// the instance, since each one only removes its own rules.
+var (
+	userDataAcceptForwardRuleIif = instance.Suffixed("frwacceptiif")
+	userDataAcceptForwardRuleOif = instance.Suffixed("frwacceptoif")
+	userDataAcceptInputRule      = instance.Suffixed("inputaccept")
 )
 
 const (
@@ -41,10 +50,6 @@ const (
 	flushError = "flush: %w"
 
 	firewalldTableName = "firewalld"
-
-	userDataAcceptForwardRuleIif = "frwacceptiif"
-	userDataAcceptForwardRuleOif = "frwacceptoif"
-	userDataAcceptInputRule      = "inputaccept"
 
 	// ipv4TCPHeaderSize is the minimum IPv4 (20) + TCP (20) header size for MSS calculation.
 	ipv4TCPHeaderSize = 40

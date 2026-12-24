@@ -11,6 +11,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/util"
 )
 
@@ -28,7 +29,7 @@ var (
 
 func handlePanicLog() error {
 	// TODO: move this to a central location
-	logDir := path.Join(os.Getenv("PROGRAMDATA"), "Netbird")
+	logDir := path.Join(os.Getenv("PROGRAMDATA"), instance.Suffixed("Netbird"))
 	logPath := path.Join(logDir, "netbird.err")
 
 	if err := os.MkdirAll(logDir, 0750); err != nil {

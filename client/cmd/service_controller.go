@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/netbirdio/netbird/client/internal/daemonaddr"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/ipcauth"
 	"github.com/netbirdio/netbird/client/mdm"
 	"github.com/netbirdio/netbird/client/proto"
@@ -307,6 +308,9 @@ var runCmd = &cobra.Command{
 	Use:   "run",
 	Short: "runs NetBird as service",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := instance.CheckRegistered(); err != nil {
+			return err
+		}
 		ctx, cancel := context.WithCancel(cmd.Context())
 
 		SetupCloseHandler(ctx, cancel)

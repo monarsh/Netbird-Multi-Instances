@@ -1,0 +1,67 @@
+# Handover
+
+Update this file after every change.
+
+## Status
+
+- Current version: see `multi/VERSION`. Upstream base: NetBird v0.85.2 (`multi/UPSTREAM_VERSION`).
+- History: one commit imports upstream v0.85.2, the commits after it hold our changes.
+  `git diff c6c1b71ef` shows every change to upstream.
+- No production version exists yet.
+
+## Rules of the owner
+
+1. Reply in English, in Simplified Technical English: answer, reason, steps; 15 lines at most.
+2. Follow Semantic Versioning. Publish every fix or change as a tagged pre-release.
+3. Release a production version only when the owner asks. Collect the pre-release notes in `releases.md`.
+4. After every change, update `releases.md` and `handover.md`, commit, and push to `main`.
+5. Use GitHub-hosted runners while the repository is public, self-hosted runners when it is private.
+
+`AGENTS.md` (upstream) also applies: commit messages carry no attribution trailers.
+
+## Release steps
+
+1. Change `multi/VERSION`, for example to `1.0.0-beta.2`.
+2. Add a section `## v1.0.0-beta.2` to `releases.md`. The workflow copies it to the release.
+3. Commit and push to `main`.
+4. Push the tag `v1.0.0-beta.2`. The workflow `.github/workflows/multi.yml` builds, tests and publishes.
+
+## Design
+
+- `client/internal/instance` reads the name from `--instance` or `NB_INSTANCE` while packages
+  initialise, and derives every host-wide name from it. The default instance keeps the original names.
+- Each named instance has a slot number. Ports, routing tables and firewall marks add the slot.
+  The registry is `/etc/netbird-instances.json`, or `HKLM\SOFTWARE\NetBird\Instances` on Windows.
+- `client/cmd/instance.go` holds the `netbird instance` commands. They start a child process per
+  instance, because a process cannot change its instance.
+- All instances share one firewall mark for control traffic, so it never enters another tunnel.
+- `client/internal/dns/file_owner_unix.go` lets one instance at a time manage `/etc/resolv.conf`.
+- `client/server/server.go` creates no update manager. That turns automatic updates off.
+- `client/ui/tray_instances.go` is the tray submenu. `client/ui/services/autostart_instance*.go`
+  is the login entry of named instances.
+
+## Build and test
+
+| Task | Command |
+| --- | --- |
+| Build all packages into `dist/multi` | `multi/build.sh` |
+| Unit tests | `multi/test/unit.sh` |
+| Two instances on two networks (root, network namespaces) | `multi/test/e2e.sh <netbird> <combined server>` |
+| deb life cycle (disposable systemd host, root) | `multi/test/packages.sh dist/multi` |
+| Windows life cycle (disposable Windows host) | `multi/test/installer.ps1 -Packages dist\multi` |
+
+Build packages on Ubuntu 24.04: Go, Node 22, pnpm, `libgtk-4-dev libwebkitgtk-6.0-dev
+gcc-mingw-w64-x86-64 nsis p7zip-full zip unzip`.
+
+## Move to a new upstream version
+
+1. Fetch the new upstream tag and merge our changes onto it.
+2. Remove the upstream workflows, which need secrets of the NetBird project.
+3. Search new code for fixed names: `netbird.sock`, `wt0`, `/var/lib/netbird`, `0x1BD`.
+4. Change `multi/UPSTREAM_VERSION` and run all tests.
+
+## Open points
+
+- The Windows files have no code signature.
+- Windows tests cover services, pipes, data and UI start. No test connects two networks on Windows.
+- No arm64 build of the Linux UI, and no arm64 build for Windows.

@@ -37,7 +37,6 @@ import (
 
 	"github.com/netbirdio/netbird/client/internal"
 	"github.com/netbirdio/netbird/client/internal/peer"
-	"github.com/netbirdio/netbird/client/internal/statemanager"
 	"github.com/netbirdio/netbird/client/internal/updater"
 	"github.com/netbirdio/netbird/client/netevents"
 	"github.com/netbirdio/netbird/client/proto"
@@ -277,11 +276,8 @@ func (s *Server) Start() error {
 		log.Warnf(errRestoreResidualState, err)
 	}
 
-	if s.updateManager == nil {
-		stateMgr := statemanager.New(s.profileManager.GetStatePath())
-		s.updateManager = updater.NewManager(s.rootCtx, s.statusRecorder, stateMgr)
-		s.updateManager.CheckUpdateSuccess(s.rootCtx)
-	}
+	// updateManager stays nil: it installs the official release, which has no
+	// named instances and would leave their services broken.
 
 	// MDM policy reload ticker: every minute the desktop daemon re-reads
 	// the OS-native managed-config store and, on diff vs the previous

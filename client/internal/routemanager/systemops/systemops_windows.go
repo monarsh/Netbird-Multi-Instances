@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strconv"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/yusufpapurcu/wmi"
 	"golang.org/x/sys/windows"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/routemanager/vars"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
 	nbnet "github.com/netbirdio/netbird/client/net"
@@ -961,6 +963,24 @@ func bestRoute(dest netip.Addr, vpnIntf string) (candidateRoute, *net.Interface,
 	return bestRouteSkipping(dest, skipInterfaceIndex)
 }
 
+// isOtherInstanceTunnel reports whether iface is the tunnel of another instance
+// and dest is behind it. Control traffic that entered it could loop between two
+// tunnels. Addresses on the interface itself stay reachable. The interface of
+// this instance is skipped by index before.
+func isOtherInstanceTunnel(iface *net.Interface, dest netip.Addr) bool {
+	if !instance.IsInterface(iface.Name) || iface.Name == nbnet.GetVPNInterfaceName() {
+		return false
+	}
+	addrs, err := iface.Addrs()
+	if err != nil {
+		return true
+	}
+	return !slices.ContainsFunc(addrs, func(addr net.Addr) bool {
+		network, ok := addr.(*net.IPNet)
+		return ok && network.Contains(dest.AsSlice())
+	})
+}
+
 // bestRouteSkipping is bestRoute with the VPN interface already resolved to
 // its index; 0 skips nothing.
 func bestRouteSkipping(dest netip.Addr, skipInterfaceIndex int) (candidateRoute, *net.Interface, error) {
@@ -988,6 +1008,10 @@ func bestRouteSkipping(dest netip.Addr, skipInterfaceIndex int) (candidateRoute,
 		}
 
 		if iface.Flags&net.FlagLoopback != 0 && !dest.IsLoopback() {
+			continue
+		}
+
+		if isOtherInstanceTunnel(iface, dest) {
 			continue
 		}
 

@@ -18,6 +18,7 @@ import (
 
 	"github.com/netbirdio/netbird/client/iface"
 	"github.com/netbirdio/netbird/client/internal"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/peer"
 	"github.com/netbirdio/netbird/client/internal/profilemanager"
 	"github.com/netbirdio/netbird/client/mdm"
@@ -68,7 +69,7 @@ func init() {
 	// Only applies to foreground mode, the daemon takes it from the service commands.
 	upCmd.PersistentFlags().StringVarP(&configPath, configFlag, "c", "", "Overrides the default profile file location in foreground mode")
 	_ = upCmd.PersistentFlags().MarkHidden(configFlag)
-	upCmd.PersistentFlags().StringVar(&interfaceName, interfaceNameFlag, iface.WgInterfaceDefault, "WireGuard interface name")
+	upCmd.PersistentFlags().StringVar(&interfaceName, interfaceNameFlag, instance.InterfaceName(iface.WgInterfaceDefault), "WireGuard interface name")
 	upCmd.PersistentFlags().Uint16Var(&wireguardPort, wireguardPortFlag, iface.DefaultWgPort, "WireGuard interface listening port")
 	upCmd.PersistentFlags().Uint16Var(&mtu, mtuFlag, iface.DefaultMTU, "Set MTU (Maximum Transmission Unit) for the WireGuard interface")
 	upCmd.PersistentFlags().BoolVarP(&networkMonitor, networkMonitorFlag, "N", networkMonitor,
@@ -192,6 +193,9 @@ func createProfile(ctx context.Context, profileName, username string) (profilema
 }
 
 func runInForegroundMode(ctx context.Context, cmd *cobra.Command, activeProf *profilemanager.Profile) error {
+	if err := instance.CheckRegistered(); err != nil {
+		return err
+	}
 	if configPath != "" {
 		_ = profilemanager.NewServiceManager(configPath)
 	}

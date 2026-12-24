@@ -14,6 +14,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/ui/i18n"
 	"github.com/netbirdio/netbird/client/ui/preferences"
 )
@@ -1285,7 +1286,7 @@ func (s *WindowManager) title(key string) string {
 			lang = pref
 		}
 	}
-	return s.translator.Translate(lang, key)
+	return instance.Label(s.translator.Translate(lang, key))
 }
 
 // retitleAll re-applies the localised title to every live auxiliary window. Pointers are

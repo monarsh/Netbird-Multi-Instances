@@ -19,6 +19,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	nberrors "github.com/netbirdio/netbird/client/errors"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
 	"github.com/netbirdio/netbird/client/internal/winregistry"
 )
@@ -33,20 +34,38 @@ var (
 	dnsFlushResolverCacheFn = dnsapi.NewProc("DnsFlushResolverCache")
 )
 
-// Registry locations of the host DNS configuration this package programs,
-// exported so a diagnostic reader reports the same locations that are written.
-const (
+var (
 	// NRPTKeyPrefix starts the name of every NRPT rule key this client creates:
 	// the match rules, the catch-all, and the .local exemption. Cleanup
 	// enumerates by this prefix, so a new kind of rule is removed by existing
 	// code as long as its key starts here.
-	NRPTKeyPrefix = "NetBird-"
+	NRPTKeyPrefix = nrptKeyPrefix(instance.Name())
 
 	// nrptMatchKeyName names the match-domain rules. Older versions used
 	// different layouts under the same name: a single unsuffixed key, then one
 	// key per domain, now one key per batch of domains.
 	nrptMatchKeyName = NRPTKeyPrefix + "Match"
 
+	dnsPolicyConfigMatchPath    = DNSPolicyConfigRoot + `\` + nrptMatchKeyName
+	gpoDnsPolicyConfigMatchPath = GPODNSPolicyConfigRoot + `\` + nrptMatchKeyName
+
+	dnsPolicyConfigExemptLocalPath    = DNSPolicyConfigRoot + `\` + NRPTKeyPrefix + `ExemptLocal`
+	gpoDnsPolicyConfigExemptLocalPath = GPODNSPolicyConfigRoot + `\` + NRPTKeyPrefix + `ExemptLocal`
+)
+
+// nrptKeyPrefix returns the rule key prefix of an instance. No prefix may start
+// with the prefix of another instance, because cleanup removes every key below
+// its own. Instance names contain no dot, which makes the dot a terminator.
+func nrptKeyPrefix(name string) string {
+	if name == "" {
+		return "NetBird-"
+	}
+	return "NetBirdInstance." + name + "."
+}
+
+// Registry locations of the host DNS configuration this package programs,
+// exported so a diagnostic reader reports the same locations that are written.
+const (
 	// DNSPolicyConfigRoot holds the NRPT rules of the local policy store.
 	DNSPolicyConfigRoot = `SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig`
 
@@ -61,12 +80,6 @@ const (
 )
 
 const (
-	dnsPolicyConfigMatchPath    = DNSPolicyConfigRoot + `\` + nrptMatchKeyName
-	gpoDnsPolicyConfigMatchPath = GPODNSPolicyConfigRoot + `\` + nrptMatchKeyName
-
-	dnsPolicyConfigExemptLocalPath    = DNSPolicyConfigRoot + `\` + NRPTKeyPrefix + `ExemptLocal`
-	gpoDnsPolicyConfigExemptLocalPath = GPODNSPolicyConfigRoot + `\` + NRPTKeyPrefix + `ExemptLocal`
-
 	nrptCatchAllNamespace = "."
 	// nrptLocalNamespace is reserved for multicast DNS by RFC 6762: a unicast
 	// resolver must not answer for it. The catch-all rule would hand it to us
@@ -187,7 +200,8 @@ func (r *registryConfigurator) captureFromTcpipRoot(rootPath string) ([]netip.Ad
 
 	var out []netip.Addr
 	for _, guid := range guids {
-		if strings.EqualFold(guid, r.guid) {
+		// The nameserver on the adapter of another instance is its resolver.
+		if strings.EqualFold(guid, r.guid) || instance.IsAdapterGUID(guid) {
 			continue
 		}
 		out = append(out, readInterfaceNameservers(rootPath, guid)...)

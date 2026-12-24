@@ -15,6 +15,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/statemanager"
 	nbdns "github.com/netbirdio/netbird/dns"
 )
@@ -144,7 +145,8 @@ func (s *systemdDbusConfigurator) captureOriginalNameservers() ([]netip.Addr, er
 }
 
 func (s *systemdDbusConfigurator) isCandidateLink(iface net.Interface) bool {
-	if iface.Index == s.wgIndex {
+	// The nameserver on the interface of another instance is its resolver.
+	if iface.Index == s.wgIndex || instance.IsInterface(iface.Name) {
 		return false
 	}
 	if iface.Flags&net.FlagLoopback != 0 || iface.Flags&net.FlagUp == 0 {

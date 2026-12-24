@@ -23,6 +23,7 @@
 !define UI_UNINSTALL_PATH "Software\Microsoft\Windows\CurrentVersion\Uninstall\${UI_APP_NAME}"
 
 !define NETBIRD_DATA_DIR "$COMMONPROGRAMDATA\Netbird"
+!define INSTANCES_KEY "SOFTWARE\NetBird\Instances"
 
 Unicode True
 
@@ -202,6 +203,7 @@ Section -MainProgram
     ; is found and endpoint protection lets the unsigned uninstaller run. Extraction
     ; fails on any exe that is still running.
     DetailPrint "Stopping Netbird service..."
+    ExecWait '"$INSTDIR\${MAIN_APP_EXE}" instance apply-all stop'
     ExecWait '"$INSTDIR\${MAIN_APP_EXE}" service stop'
     DetailPrint "Terminating ${UI_APP_NAME} process..."
     ExecWait '"$SYSDIR\taskkill.exe" /im ${UI_APP_EXE}.exe /f'
@@ -283,6 +285,9 @@ SectionEnd
 Section -Post
 ExecWait '"$INSTDIR\${MAIN_APP_EXE}" service install'
 ExecWait '"$INSTDIR\${MAIN_APP_EXE}" service start'
+; The registry keeps the named instances, so this restores their services.
+ExecWait '"$INSTDIR\${MAIN_APP_EXE}" instance apply-all install'
+ExecWait '"$INSTDIR\${MAIN_APP_EXE}" instance apply-all start'
 # sleep a bit for visibility
 Sleep 1000
 SectionEnd
@@ -290,6 +295,10 @@ SectionEnd
 
 Section Uninstall
 ${INSTALL_TYPE}
+
+DetailPrint "Removing the services of the named instances..."
+ExecWait '"$INSTDIR\${MAIN_APP_EXE}" instance apply-all stop'
+ExecWait '"$INSTDIR\${MAIN_APP_EXE}" instance apply-all uninstall'
 
 DetailPrint "Stopping Netbird service..."
 ExecWait '"$INSTDIR\${MAIN_APP_EXE}" service stop'
@@ -308,6 +317,19 @@ ${If} $DeleteDataEnabled == "1"
     IfErrors 0 +2 ; If no errors, jump over the message
     DetailPrint "Error deleting Netbird data directory. It might be in use or already removed."
     DetailPrint "Netbird data directory removal complete."
+    StrCpy $0 0
+    ${Do}
+        ClearErrors
+        EnumRegValue $1 HKLM "${INSTANCES_KEY}" $0
+        ${If} ${Errors}
+        ${OrIf} $1 == ""
+            ${ExitDo}
+        ${EndIf}
+        DetailPrint "Removing the data of instance $1..."
+        RMDir /r "${NETBIRD_DATA_DIR}-$1"
+        IntOp $0 $0 + 1
+    ${Loop}
+    DeleteRegKey HKLM "${INSTANCES_KEY}"
 ${Else}
     DetailPrint "User did not opt to delete Netbird data."
 ${EndIf}

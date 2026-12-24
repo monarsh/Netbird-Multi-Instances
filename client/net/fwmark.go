@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	log "github.com/sirupsen/logrus"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 const (
@@ -35,6 +37,9 @@ const (
 	offsetMasqueradeReturn uint32 = 0x22
 	offsetDataPlaneLower   uint32 = 0x10
 	offsetDataPlaneUpper   uint32 = fwmarkOffsetMask
+
+	// fwmarkRangeSize is the distance between the mark ranges of two instances.
+	fwmarkRangeSize uint32 = 0x100
 )
 
 var (
@@ -44,7 +49,11 @@ var (
 	// avoid routing loops.
 	// This includes all control plane traffic (mgmt, signal, flows), relay, ICE/stun/turn and everything that is emitted by the wireguard socket.
 	// It doesn't collide with the other marks, as the others are used for data plane traffic only.
-	ControlPlaneMark = fwmarkBase | offsetControlPlane
+	// All instances share it, so the control plane of one never enters the tunnel of another.
+	ControlPlaneMark = controlPlaneMark()
+
+	// InstanceMark is unique to this instance and never set on a packet.
+	InstanceMark = fwmarkBase | offsetControlPlane
 
 	// DataPlaneMarkLower is the lowest value for the data plane range
 	DataPlaneMarkLower = fwmarkBase | offsetDataPlaneLower
@@ -72,16 +81,29 @@ func IsDataPlaneMark(fwmark uint32) bool {
 	return fwmark >= DataPlaneMarkLower && fwmark <= DataPlaneMarkUpper
 }
 
+func controlPlaneMark() uint32 {
+	if os.Getenv(envFwmarkBase) != "" {
+		return fwmarkBase | offsetControlPlane
+	}
+	return defaultFwmarkBase | offsetControlPlane
+}
+
+// instanceFwmarkBase returns the mark range of this instance when the
+// environment does not override it.
+func instanceFwmarkBase() uint32 {
+	return defaultFwmarkBase + uint32(instance.Slot())*fwmarkRangeSize
+}
+
 func loadFwmarkBase() uint32 {
 	val := os.Getenv(envFwmarkBase)
 	if val == "" {
-		return defaultFwmarkBase
+		return instanceFwmarkBase()
 	}
 
 	base, err := parseFwmarkBase(val)
 	if err != nil {
 		log.Warnf("failed to parse %s=%q, using the default range: %v", envFwmarkBase, val, err)
-		return defaultFwmarkBase
+		return instanceFwmarkBase()
 	}
 
 	log.Infof("using fwmark range %#x-%#x from %s", base, base|fwmarkOffsetMask, envFwmarkBase)

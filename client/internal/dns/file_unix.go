@@ -4,6 +4,7 @@ package dns
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/netip"
 	"os"
@@ -26,7 +27,10 @@ const (
 )
 
 type fileConfigurator struct {
-	repair              *repair
+	owner  resolvConfOwner
+	repair *repair
+	// applied is true while the file holds the configuration of this instance.
+	applied             bool
 	originalPerms       os.FileMode
 	nbNameserverIP      netip.Addr
 	originalNameservers []netip.Addr
@@ -43,6 +47,15 @@ func (f *fileConfigurator) supportCustomPort() bool {
 }
 
 func (f *fileConfigurator) applyDNSConfig(config HostDNSConfig, stateManager *statemanager.Manager) error {
+	if err := f.owner.acquire(); errors.Is(err, errResolvConfOwned) {
+		log.Warnf("not changing %s: %v. Names of this instance's network do not resolve on this host. "+
+			"Use systemd-resolved to resolve the names of several instances", defaultResolvConfPath, err)
+		return nil
+	} else if err != nil {
+		// Without the lock the behavior is that of a single instance.
+		log.Warnf("cannot lock %s against other instances: %v", defaultResolvConfPath, err)
+	}
+
 	if !f.isBackupFileExist() {
 		if err := f.backup(); err != nil {
 			return fmt.Errorf("backup resolv.conf: %w", err)
@@ -65,6 +78,7 @@ func (f *fileConfigurator) applyDNSConfig(config HostDNSConfig, stateManager *st
 	if err != nil {
 		return err
 	}
+	f.applied = true
 	f.repair.watchFileChanges(nbSearchDomains, f.nbNameserverIP, written, stateManager)
 	return nil
 }
@@ -105,7 +119,15 @@ func (f *fileConfigurator) updateConfig(nbSearchDomains []string, nbNameserverIP
 
 func (f *fileConfigurator) restoreHostDNS() error {
 	f.repair.stopWatchFileChanges()
-	return f.restore()
+	defer f.owner.release()
+	if !f.applied {
+		return nil
+	}
+	if err := f.restore(); err != nil {
+		return err
+	}
+	f.applied = false
+	return nil
 }
 
 func (f *fileConfigurator) string() string {

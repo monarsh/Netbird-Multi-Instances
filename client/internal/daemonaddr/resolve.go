@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	log "github.com/sirupsen/logrus"
+
+	"github.com/netbirdio/netbird/client/internal/instance"
 )
 
 var scanDir = "/var/run/netbird"
@@ -23,6 +25,11 @@ func setScanDir(dir string) {
 // /var/run/netbird/<instance>.sock) and the CLI default (/var/run/netbird.sock).
 func ResolveUnixDaemonAddr(addr string) string {
 	if !strings.HasPrefix(addr, "unix://") {
+		return addr
+	}
+
+	// The only other socket belongs to another instance.
+	if !instance.IsDefault() {
 		return addr
 	}
 

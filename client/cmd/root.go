@@ -26,6 +26,7 @@ import (
 
 	"github.com/netbirdio/netbird/client/anonymize"
 	daddr "github.com/netbirdio/netbird/client/internal/daemonaddr"
+	"github.com/netbirdio/netbird/client/internal/instance"
 	"github.com/netbirdio/netbird/client/internal/localmetrics"
 	"github.com/netbirdio/netbird/client/internal/profilemanager"
 )
@@ -90,6 +91,10 @@ var (
 	localMetricsEnabled    bool
 	localMetricsAddr       string
 
+	// instanceName only exists for the help text and checkInstance. The instance
+	// package has already read the flag at this point.
+	instanceName string
+
 	rootCmd = &cobra.Command{
 		Use:          "netbird",
 		Short:        "",
@@ -99,6 +104,9 @@ var (
 		// explained is not reprinted inside a gRPC envelope.
 		SilenceErrors: true,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			if err := checkInstance(cmd); err != nil {
+				return err
+			}
 			setOnCommandLine := commandLineFlags(cmd)
 			SetFlagsFromEnvVars(cmd)
 			if err := validateFlagRequirements(cmd, setOnCommandLine); err != nil {
@@ -140,21 +148,21 @@ func Execute() error {
 // maps, custom DNS resolver address, Rosenpass options, auto-connect
 // disabling, lazy connection).
 func init() {
-	defaultConfigPathDir = "/etc/netbird/"
-	defaultLogFileDir = "/var/log/netbird/"
+	defaultConfigPathDir = instance.Suffixed("/etc/netbird") + "/"
+	defaultLogFileDir = instance.Suffixed("/var/log/netbird") + "/"
 
 	oldDefaultConfigPathDir = "/etc/wiretrustee/"
 	oldDefaultLogFileDir = "/var/log/wiretrustee/"
 
 	switch runtime.GOOS {
 	case "windows":
-		defaultConfigPathDir = os.Getenv("PROGRAMDATA") + "\\Netbird\\"
-		defaultLogFileDir = os.Getenv("PROGRAMDATA") + "\\Netbird\\"
+		defaultConfigPathDir = os.Getenv("PROGRAMDATA") + instance.Suffixed("\\Netbird") + "\\"
+		defaultLogFileDir = defaultConfigPathDir
 
 		oldDefaultConfigPathDir = os.Getenv("PROGRAMDATA") + "\\Wiretrustee\\"
 		oldDefaultLogFileDir = os.Getenv("PROGRAMDATA") + "\\Wiretrustee\\"
 	case "freebsd":
-		defaultConfigPathDir = "/var/db/netbird/"
+		defaultConfigPathDir = instance.Suffixed("/var/db/netbird") + "/"
 	}
 
 	defaultConfigPath = defaultConfigPathDir + "config.json"
@@ -162,12 +170,8 @@ func init() {
 	oldDefaultConfigPath = oldDefaultConfigPathDir + "config.json"
 	oldDefaultLogFile = oldDefaultLogFileDir + "client.log"
 
-	defaultDaemonAddr := "unix:///var/run/netbird.sock"
-	if runtime.GOOS == "windows" {
-		defaultDaemonAddr = daddr.WindowsPipeAddr
-	}
-
-	rootCmd.PersistentFlags().StringVar(&daemonAddr, "daemon-addr", defaultDaemonAddr, "Daemon service address to serve CLI requests [unix|npipe]://[path|name]. tcp://host:port is deprecated: it carries no caller identity, so the daemon refuses every request on it")
+	rootCmd.PersistentFlags().StringVar(&instanceName, instance.Flag, instance.DefaultName, "NetBird instance the command addresses, see: netbird instance --help. The "+instance.Env+" environment variable sets the default")
+	rootCmd.PersistentFlags().StringVar(&daemonAddr, "daemon-addr", daddr.DefaultAddr(), "Daemon service address to serve CLI requests [unix|npipe]://[path|name]. tcp://host:port is deprecated: it carries no caller identity, so the daemon refuses every request on it")
 	rootCmd.PersistentFlags().StringVarP(&logLevel, "log-level", "l", "info", "sets NetBird log level")
 	rootCmd.PersistentFlags().StringSliceVar(&logFiles, "log-file", []string{defaultLogFile}, "sets NetBird log paths written to simultaneously. If `console` is specified the log will be output to stdout. If `syslog` is specified the log will be sent to syslog daemon. You can pass the flag multiple times or separate entries by `,` character")
 
@@ -183,6 +187,7 @@ func init() {
 	rootCmd.AddCommand(profileCmd)
 	rootCmd.AddCommand(exposeCmd)
 	rootCmd.AddCommand(postureCmd)
+	rootCmd.AddCommand(instanceCmd)
 
 	postureCmd.AddCommand(postureCertProofCmd)
 
@@ -257,7 +262,8 @@ func SetFlagsFromEnvVars(cmd *cobra.Command) {
 	flags.AddFlagSet(cmd.InheritedFlags())
 
 	flags.VisitAll(func(f *pflag.Flag) {
-		if f.Name == "help" {
+		// The instance package reads its own variable, and there the flag wins.
+		if f.Name == "help" || f.Name == instance.Flag {
 			return
 		}
 
@@ -464,6 +470,10 @@ func getSetupKeyFromFile(setupKeyPath string) (string, error) {
 }
 
 func handleRebrand(cmd *cobra.Command) error {
+	// Only the default instance continues a Wiretrustee installation.
+	if !instance.IsDefault() {
+		return nil
+	}
 	var err error
 	if slices.Contains(logFiles, defaultLogFile) {
 		if migrateToNetbird(oldDefaultLogFile, defaultLogFile) {

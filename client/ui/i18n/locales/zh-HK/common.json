@@ -91,6 +91,9 @@
         "message": "資源",
         "description": "Tray submenu title listing network resources the user can reach. Labelled 'Resources' in the UI even though the key says networks."
     },
+    "tray.menu.instances": {
+        "message": "執行個體"
+    },
     "tray.menu.profiles": {
         "message": "設定檔",
         "description": "Tray submenu title listing connection profiles."

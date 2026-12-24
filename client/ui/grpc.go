@@ -5,7 +5,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"runtime"
 	"sync"
 	"time"
 
@@ -70,8 +69,5 @@ func (c *Conn) DeniesCaller(ctx context.Context) bool {
 // Linux/macOS, a named pipe on Windows. The pipe carries the caller's token,
 // which loopback TCP does not, so the daemon can tell who is calling.
 func DaemonAddr() string {
-	if runtime.GOOS == "windows" {
-		return daemonaddr.WindowsPipeAddr
-	}
-	return "unix:///var/run/netbird.sock"
+	return daemonaddr.DefaultAddr()
 }

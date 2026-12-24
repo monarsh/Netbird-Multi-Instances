@@ -68,6 +68,9 @@
     "tray.menu.networks": {
         "message": "משאבים"
     },
+    "tray.menu.instances": {
+        "message": "מופעים"
+    },
     "tray.menu.profiles": {
         "message": "פרופילים"
     },

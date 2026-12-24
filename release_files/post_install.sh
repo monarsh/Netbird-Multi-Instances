@@ -18,12 +18,19 @@ restrict_env_file() {
     return 0
 }
 
+# The named instances outlive the package, so an installation restores their services.
+installInstances() {
+    /usr/bin/netbird instance apply-all install || true
+    /usr/bin/netbird instance apply-all start || true
+}
+
 cleanInstall() {
     printf "\033[32m Post Install of a clean install\033[0m\n"
     restrict_env_file
     # Step 3 (clean install), enable the service in the proper way for this platform
     /usr/bin/netbird service install
     /usr/bin/netbird service start
+    installInstances
 }
 
 upgrade() {
@@ -41,6 +48,9 @@ upgrade() {
     /usr/bin/netbird service uninstall 2> /dev/null || true
     /usr/bin/netbird service install
     /usr/bin/netbird service start
+    /usr/bin/netbird instance apply-all stop 2> /dev/null || true
+    /usr/bin/netbird instance apply-all uninstall 2> /dev/null || true
+    installInstances
 }
 
 # Check if this is a clean install or an upgrade

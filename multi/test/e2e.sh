@@ -85,6 +85,7 @@ KA=$(setupkey $A); KB=$(setupkey $B)
 
 daemon() { local ns=$1; shift; box "$ns" "$NB" "$@" service run --log-level debug >> "$W/$ns.out" 2>&1 & PIDS+=($!); }
 box nbt-host bash -c 'printf "{\"work\": 1}" > /etc/netbird-instances.json'
+box nbt-host "$NB" --instance work instance configure --management-url "http://$B"
 daemon nbt-host; daemon nbt-host --instance work; daemon nbt-pa; daemon nbt-pb
 for s in nbt-host/run/netbird.sock nbt-host/run/netbird-work.sock nbt-pa/run/netbird.sock nbt-pb/run/netbird.sock; do check "socket $s" retry test -S "$W/$s"; done
 
@@ -92,7 +93,7 @@ up() { local ns=$1; shift; box "$ns" timeout 60 "$NB" "$@"; }
 check "peer A up" up nbt-pa up --hostname peera --management-url http://$A --setup-key "$KA"
 check "peer B up" up nbt-pb up --hostname peerb --management-url http://$B --setup-key "$KB"
 check "default instance up" up nbt-host up --hostname hosta --management-url http://$A --setup-key "$KA"
-check "work instance up" up nbt-host --instance work up --hostname hostb --management-url http://$B --setup-key "$KB"
+check "work instance up" up nbt-host --instance work up --hostname hostb --setup-key "$KB"
 ipof() { ip -n "$1" -4 -o addr show "$2" | awk '{print $4}' | cut -d/ -f1; }
 PA=$(ipof nbt-pa wt0) PB=$(ipof nbt-pb wt0) HA=$(ipof nbt-host wt0) HB=$(ipof nbt-host wt-work)
 echo "networks: A $HA->$PA  B $HB->$PB"

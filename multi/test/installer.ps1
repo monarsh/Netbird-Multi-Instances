@@ -22,7 +22,7 @@ Assert (WaitService 'Netbird') 'default service runs after installation'
 Run instance --version
 
 Run instance add work
-Run instance add home
+Run instance add home --management-url https://netbird.example.com:443
 Assert (WaitService 'Netbird-work') 'work service runs'
 Assert (WaitService 'Netbird-home') 'home service runs'
 Assert (WaitService 'Netbird') 'default service still runs'
@@ -34,6 +34,8 @@ Assert (($pipes -match 'netbird-work').Count -gt 0) 'work daemon has its own pip
 Run --instance work status
 Run --instance home status
 Assert (Test-Path "$env:ProgramData\Netbird-work") 'work instance has its own data directory'
+
+Assert (Select-String -Quiet 'netbird.example.com' "$env:ProgramData\Netbird-home\default.json") 'home instance keeps its management server'
 
 # The UI runs once per instance.
 $ui = Start-Process "$dir\netbird-ui.exe" -PassThru

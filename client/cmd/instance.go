@@ -20,6 +20,7 @@ import (
 	nberrors "github.com/netbirdio/netbird/client/errors"
 	"github.com/netbirdio/netbird/client/iface"
 	"github.com/netbirdio/netbird/client/internal/instance"
+	"github.com/netbirdio/netbird/client/internal/profilemanager"
 )
 
 const (
@@ -89,9 +90,21 @@ var instanceApplyAllCmd = &cobra.Command{
 	RunE:      instanceApplyAll,
 }
 
+// instanceConfigureCmd writes the profile of the instance it runs in. The daemon
+// ignores the URL that "service install" stores, so "instance add" needs this.
+var instanceConfigureCmd = &cobra.Command{
+	Use:    "configure",
+	Short:  "Set the management server of the instance",
+	Hidden: true,
+	Args:   cobra.NoArgs,
+	RunE:   instanceConfigure,
+}
+
 func init() {
+	addManagementURLFlag(instanceAddCmd)
+	addManagementURLFlag(instanceConfigureCmd)
 	instanceRemoveCmd.Flags().BoolVar(&purgeInstance, purgeFlag, false, "also delete the configuration, profiles and logs of the instance")
-	instanceCmd.AddCommand(instanceAddCmd, instanceListCmd, instanceRemoveCmd, instanceApplyAllCmd)
+	instanceCmd.AddCommand(instanceAddCmd, instanceListCmd, instanceRemoveCmd, instanceApplyAllCmd, instanceConfigureCmd)
 }
 
 // checkInstance fails when the command would address another instance than the
@@ -151,11 +164,29 @@ func instanceAdd(cmd *cobra.Command, args []string) error {
 }
 
 func installInstance(cmd *cobra.Command, name string) error {
-	args := []string{"service", "install"}
 	if managementURL != "" {
-		args = append(args, "--management-url", managementURL)
+		if err := runForInstance(cmd, name, "instance", "configure", "--"+managementURLFlag, managementURL); err != nil {
+			return err
+		}
 	}
-	return runForInstance(cmd, name, args...)
+	return runForInstance(cmd, name, "service", "install")
+}
+
+func instanceConfigure(*cobra.Command, []string) error {
+	if instance.IsDefault() {
+		return fmt.Errorf("--%s must name an instance", instance.Flag)
+	}
+	if err := instance.CheckRegistered(); err != nil {
+		return err
+	}
+	_, err := profilemanager.UpdateOrCreateConfig(profilemanager.ConfigInput{
+		ManagementURL: managementURL,
+		ConfigPath:    profilemanager.DefaultConfigPath,
+	})
+	if err != nil {
+		return fmt.Errorf("write the profile: %w", err)
+	}
+	return nil
 }
 
 func instanceList(cmd *cobra.Command, _ []string) error {
@@ -261,7 +292,7 @@ func runForInstance(cmd *cobra.Command, name string, args ...string) error {
 	child.Stdout = cmd.OutOrStdout()
 	child.Stderr = cmd.ErrOrStderr()
 	if err := child.Run(); err != nil {
-		return fmt.Errorf("%s of instance %q: %w", args[len(args)-1], name, err)
+		return fmt.Errorf("%s %s of instance %q: %w", args[0], args[1], name, err)
 	}
 	return nil
 }

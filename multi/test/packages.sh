@@ -5,12 +5,10 @@ set -euxo pipefail
 DIR=$(realpath "$1")
 export DEBIAN_FRONTEND=noninteractive
 CLIENT=("$DIR"/netbird_*_linux_amd64.deb) UI=("$DIR"/netbird-ui_*_linux_amd64.deb)
+active() { systemctl is-active --quiet "$1"; }
+wait_active() { for _ in $(seq 20); do active "$1" && return 0; sleep 0.5; done; systemctl status "$1"; return 1; }
 # set -e ignores a failure of "! command", so negative checks need a function.
 refute() { if "$@"; then echo "unexpected success: $*"; exit 1; fi; }
-active() { systemctl is-active --quiet "$1"; }
-wait_# set -e ignores a failure of "! command", so negative checks need a function.
-refute() { if "$@"; then echo "unexpected success: $*"; exit 1; fi; }
-active() { for _ in $(seq 20); do active "$1" && return 0; sleep 0.5; done; systemctl status "$1"; return 1; }
 
 apt-get update -q
 apt-get install -y -q "${CLIENT[@]}" "${UI[@]}"

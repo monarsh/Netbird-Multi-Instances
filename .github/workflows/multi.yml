@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   build:
+    timeout-minutes: 60
     # GitHub-hosted runners are free for this public repository. Use self-hosted
     # runners when the repository becomes private.
     runs-on: ubuntu-24.04
@@ -38,9 +39,8 @@ jobs:
         with:
           version: 11
       - name: Install build packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y -q libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev gcc-mingw-w64-x86-64 nsis p7zip-full
+        timeout-minutes: 15
+        run: sudo multi/apt-install.sh libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev gcc-mingw-w64-x86-64 nsis p7zip-full
       - name: Build the packages
         run: multi/build.sh
       - name: Test the instance code
@@ -57,6 +57,7 @@ jobs:
 
   linux:
     needs: build
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -71,6 +72,7 @@ jobs:
 
   windows:
     needs: build
+    timeout-minutes: 30
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0

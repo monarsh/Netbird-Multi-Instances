@@ -10,6 +10,7 @@ Update this file after every change.
 - No production version exists yet. The owner decides when to release `v1.0.0`.
 - `v1.0.0-beta.1` passed the workflow on Ubuntu 24.04 and Windows: build, unit tests, two
   networks on one Linux host, and the life cycle of the packages on both systems.
+- `v1.0.0-beta.2` adds the user guide `guide.md`. Update the guide when a command or limit changes.
 
 ## Rules of the owner
 
@@ -48,6 +49,9 @@ A push that changes only `*.md` files at the top level does not start the workfl
 
 - `netbird instance add --management-url` writes the URL to the profile with the hidden command
   `netbird instance configure`. The upstream daemon ignores the URL of `service install`.
+
+- Each profile belongs to one user (upstream rule). `instance add` does not set the owner. A user at the
+  console gets it automatically, an SSH user runs `sudo netbird --instance NAME profile claim default`.
 
 ## Build and test
 

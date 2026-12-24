@@ -6,6 +6,8 @@ connects to its own network and its own management server at the same time.
 Based on NetBird v0.85.2. The original README is [README.upstream.md](README.upstream.md).
 This is not an official NetBird build.
 
+**Read the [full guide](guide.md) to install and use it.**
+
 ## Install
 
 Download the files from the [releases page](https://github.com/monarsh/Netbird-Multi-Instances/releases).

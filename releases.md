@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org). A version with a suffix, such as
 `-beta.1`, is a pre-release. A production version collects the notes of its pre-releases.
 
+## v1.0.0-beta.3
+
+Based on NetBird v0.86.0.
+
+### Changed
+
+- The client and the UI are updated from NetBird v0.85.2 to [v0.86.0](https://github.com/netbirdio/netbird/releases/tag/v0.86.0). An upgrade keeps all instances and their data.
+
+### Fixed
+
+- NetBird v0.86.0 writes the name of its routing table to one fixed file. Each instance now has its own file, so instances do not overwrite the names of each other.
+- `netbird instance remove` and the package removal delete the routing table name and the SSH client configuration of the instance.
+
 ## v1.0.0-beta.2
 
 Based on NetBird v0.85.2. The program is the same as in v1.0.0-beta.1.

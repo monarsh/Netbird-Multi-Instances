@@ -107,6 +107,9 @@ if [ -n "${VERBOSE:-}" ]; then
   ip netns exec nbt-host bash -c 'ip rule; ip route show table 7120; ip route show table 7121; nft list ruleset; ip -br addr'
   cat "$W/nbt-host/etcdir/resolv.conf"
 fi
+for t in 7120:netbird 7121:netbird-work; do
+  check "routing table name ${t#*:}" grep -qxP "${t%:*}\t${t#*:}" "$W/nbt-host/etcdir/iproute2/rt_tables.d/${t#*:}.conf"
+done
 check "work down" up nbt-host --instance work down
 check "default instance survives work down" retry png nbt-host "$PA"
 check "work rules are gone" bash -c '! ip netns exec nbt-host nft list ruleset | grep -q netbird-work'

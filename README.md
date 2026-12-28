@@ -3,7 +3,7 @@
 NetBird client and desktop UI that run several instances on one host. Each instance
 connects to its own network and its own management server at the same time.
 
-Based on NetBird v0.85.2. The original README is [README.upstream.md](README.upstream.md).
+Based on NetBird v0.86.0. The original README is [README.upstream.md](README.upstream.md).
 This is not an official NetBird build.
 
 **Read the [full guide](guide.md) to install and use it.**

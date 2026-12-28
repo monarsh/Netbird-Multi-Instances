@@ -4,13 +4,15 @@ Update this file after every change.
 
 ## Status
 
-- Current version: see `multi/VERSION`. Upstream base: NetBird v0.85.2 (`multi/UPSTREAM_VERSION`).
-- History: one commit imports upstream v0.85.2, the commits after it hold our changes.
-  `git diff c6c1b71ef` shows every change to upstream.
+- Current version: see `multi/VERSION`. Upstream base: NetBird v0.86.0 (`multi/UPSTREAM_VERSION`).
+- History: each upstream release has one import commit, "Import NetBird vX.Y.Z", without the upstream
+  workflows. The imports follow each other, and `main` merges each one.
+  `git diff $(git log --format=%H --grep='^Import NetBird' -1)` shows every change to upstream.
 - No production version exists yet. The owner decides when to release `v1.0.0`.
 - `v1.0.0-beta.1` passed the workflow on Ubuntu 24.04 and Windows: build, unit tests, two
   networks on one Linux host, and the life cycle of the packages on both systems.
 - `v1.0.0-beta.2` adds the user guide `guide.md`. Update the guide when a command or limit changes.
+- `v1.0.0-beta.3` moves to NetBird v0.86.0. The package test also upgrades from `v1.0.0-beta.2`.
 
 ## Rules of the owner
 
@@ -68,10 +70,14 @@ gcc-mingw-w64-x86-64 nsis p7zip-full zip unzip`.
 
 ## Move to a new upstream version
 
-1. Fetch the new upstream tag and merge our changes onto it.
-2. Remove the upstream workflows, which need secrets of the NetBird project.
-3. Search new code for fixed names: `netbird.sock`, `wt0`, `/var/lib/netbird`, `0x1BD`.
-4. Change `multi/UPSTREAM_VERSION` and run all tests.
+1. Fetch the tag: `git fetch --depth 1 upstream refs/tags/vX.Y.Z:refs/tags/vX.Y.Z`.
+2. Create the import commit. Its tree is the tag without `.github/workflows`, `.github/dependabot.yml`
+   and `.github/FUNDING.yml`. Its parent is the previous import commit. Use `git commit-tree`.
+3. Run `git merge <import commit>` on `main` and solve the conflicts. In `client/server/server.go`,
+   keep `updateManager` nil.
+4. Search the new upstream code for fixed names: files, ports, sockets, `wt0`, table names. Two instances
+   must not share them. Example: `rt_tables.d/netbird.conf` in v0.86.0.
+5. Change `multi/UPSTREAM_VERSION`, `multi/VERSION` and the version in `README.md`. Run all tests.
 
 ## Open points
 

@@ -235,6 +235,9 @@ func instanceRemove(cmd *cobra.Command, args []string) error {
 	if err := removeDesktopEntry(name); err != nil {
 		cmd.PrintErrf("Warning: failed to remove the desktop entry: %v\n", err)
 	}
+	if err := removeHostFiles(name); err != nil {
+		cmd.PrintErrf("Warning: failed to remove files of the instance: %v\n", err)
+	}
 	if purgeInstance {
 		if err := purgeInstanceData(name); err != nil {
 			return err
@@ -318,6 +321,25 @@ func instanceState(name string) string {
 	default:
 		return "unknown"
 	}
+}
+
+// removeHostFiles removes what the daemon of a named instance leaves outside its
+// own directories. The package removal does the same for all instances.
+func removeHostFiles(name string) error {
+	if runtime.GOOS != "linux" || name == "" {
+		return nil
+	}
+	service := instance.ServiceName(name)
+	var merr *multierror.Error
+	for _, path := range []string{
+		"/etc/iproute2/rt_tables.d/" + service + ".conf",
+		"/etc/ssh/ssh_config.d/99-" + service + ".conf",
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			merr = multierror.Append(merr, err)
+		}
+	}
+	return nberrors.FormatErrorOrNil(merr)
 }
 
 func purgeInstanceData(name string) error {

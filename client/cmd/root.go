@@ -95,6 +95,10 @@ var (
 	// package has already read the flag at this point.
 	instanceName string
 
+	// updateNotificationsDisabled hides new-version announcements. An MDM
+	// policy value overrides it.
+	updateNotificationsDisabled bool
+
 	rootCmd = &cobra.Command{
 		Use:          "netbird",
 		Short:        "",

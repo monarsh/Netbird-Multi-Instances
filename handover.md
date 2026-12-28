@@ -8,7 +8,8 @@ Update this file after every change.
 - History: each upstream release has one import commit, "Import NetBird vX.Y.Z", without the upstream
   workflows. The imports follow each other, and `main` merges each one.
   `git diff $(git log --format=%H --grep='^Import NetBird' -1)` shows every change to upstream.
-- No production version exists yet. The owner decides when to release `v1.0.0`.
+- `v1.0.0` is the production version, released on request of the owner. The next change starts `v1.0.1-beta.1`
+  (fix) or `v1.1.0-beta.1` (new function).
 - `v1.0.0-beta.1` passed the workflow on Ubuntu 24.04 and Windows: build, unit tests, two
   networks on one Linux host, and the life cycle of the packages on both systems.
 - `v1.0.0-beta.2` adds the user guide `guide.md`. Update the guide when a command or limit changes.

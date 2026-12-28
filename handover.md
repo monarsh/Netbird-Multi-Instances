@@ -13,7 +13,9 @@ Update this file after every change.
 - `v1.0.0-beta.1` passed the workflow on Ubuntu 24.04 and Windows: build, unit tests, two
   networks on one Linux host, and the life cycle of the packages on both systems.
 - `v1.0.0-beta.2` adds the user guide `guide.md`. Update the guide when a command or limit changes.
-- `v1.0.0-beta.3` moves to NetBird v0.86.0. The package test also upgrades from `v1.0.0-beta.2`.
+- `v1.0.0-beta.3` moves to NetBird v0.86.0. Its test upgraded from `v1.0.0-beta.2`.
+- The owner had the pre-releases of `v1.0.0` deleted. Their tags and their notes in `releases.md` remain.
+  The package test downloads `v1.0.0` for its upgrade, so do not delete that release.
 
 ## Rules of the owner
 

@@ -14,8 +14,8 @@ Update this file after every change.
   networks on one Linux host, and the life cycle of the packages on both systems.
 - `v1.0.0-beta.2` adds the user guide `guide.md`. Update the guide when a command or limit changes.
 - `v1.0.0-beta.3` moves to NetBird v0.86.0. Its test upgraded from `v1.0.0-beta.2`.
-- The owner wants the pre-releases `v1.0.0-beta.1` to `beta.3` deleted from GitHub. A Claude Code session cannot
-  delete releases (HTTP 403), so the owner does it. Keep the tags and the notes in `releases.md`.
+- The owner deleted the pre-releases `v1.0.0-beta.1` to `beta.3` from GitHub. Their notes remain in `releases.md`.
+  A Claude Code session cannot delete releases (HTTP 403), so the owner does it.
   The package test downloads `v1.0.0` for its upgrade, so do not delete that release.
 
 ## Rules of the owner

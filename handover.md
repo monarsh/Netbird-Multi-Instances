@@ -85,6 +85,13 @@ gcc-mingw-w64-x86-64 nsis p7zip-full zip unzip`.
 
 ## Open points
 
+- Cinnamon 6.6.9 (Mint 22.3) freezes of about 0.5 s, reported by the owner. The Cinnamon process used 1.6 GB after
+  22 hours. Test with the same version: with 1 GB in Cinnamon, its garbage collection stops the desktop for up to
+  0.4 s, also without NetBird. 45 NetBird windows, 122 tray icon updates and 60 tray menus did not grow its memory.
+  Not explained yet: what fills Cinnamon, and why the owner saw 12 freezes with the UI and 0 without it in 5 minutes.
+- Without `xapp-sn-watcher`, the UI provides the tray service itself and shows the icon of only one instance,
+  because `RegisterStatusNotifierItem` in `client/ui/tray_watcher_linux.go` compares the path and not the sender.
+
 - The Windows files have no code signature.
 - `TestICEBind_*` and `TestModuleStatus` fail in containers without IPv6 or kernel modules, in upstream too.
 - Windows tests cover services, pipes, data and UI start. No test connects two networks on Windows.

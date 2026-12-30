@@ -88,13 +88,15 @@ gcc-mingw-w64-x86-64 nsis p7zip-full zip unzip`.
 - Cinnamon 6.6.9 (Mint 22.3) freezes of about 0.5 s, reported by the owner. The Cinnamon process used 1.6 GB after
   22 hours. Test with the same version: with 1 GB in Cinnamon, its garbage collection stops the desktop for up to
   0.4 s, also without NetBird. So the memory growth is the problem to solve.
-  Memory log of the owner: flat for 15 hours without the UI (idle night), then about 1 MB per minute with 2 UIs
-  (daytime use). The cause is not proven, because the use of the computer changed at the same time.
+  First memory log of the owner: flat for 15 idle hours without the UI, then 1 MB per minute with 2 UIs in daytime.
+  Controlled test of the owner (2026-12-30, 2 hours, 2 UIs switched on and off every 20 minutes): 435 MB, growth of
+  0 to 7 KB per minute, on and off alike. So the running UI does not cause the growth. No fix in NetBird is planned.
+  Limit: only 1 new window opened in that test, so use of NetBird windows was not covered on the owner's computer.
   Tests with 2 live UIs on Cinnamon 6.6.9: 213 tray icon updates, 60 tray menus and 40 window switches gave no
   growth. 40 window openings gave 35 KB each. An open, hidden or minimized window gave no growth in 75 s.
   Not tested: SSO session expiry, real peers, a real GPU. Earlier window tests are not valid: `xdotool windowclose`
   destroys the window and stops the UI. Use `wmctrl -c`.
-  Next step: the owner runs a script that switches the UIs off and on every 20 minutes and compares the growth.
+  Next step: the owner records which programs open windows while the memory grows.
 - Without `xapp-sn-watcher`, the UI provides the tray service itself and shows the icon of only one instance,
   because `RegisterStatusNotifierItem` in `client/ui/tray_watcher_linux.go` compares the path and not the sender.
 
